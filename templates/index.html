@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistem Laporan Kesehatan Lingkungan</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+    <main class="container">
+        <header class="hero">
+            <h1>Sistem Laporan Kesehatan Lingkungan</h1>
+            <p>Masukkan laporan kondisi lingkungan, pantau progres, dan perbarui status penanganan.</p>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <section class="alerts">
+                    {% for category, message in messages %}
+                        <div class="alert {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+        {% endwith %}
+
+        {% if error_message %}
+            <section class="alerts">
+                <div class="alert error">{{ error_message }}</div>
+            </section>
+        {% endif %}
+
+        <section class="card">
+            <h2>Form Laporan Baru</h2>
+            <form method="POST" action="{{ url_for('submit_report') }}" class="report-form">
+                <label>
+                    Nama Pelapor*
+                    <input type="text" name="reporter_name" required maxlength="100" />
+                </label>
+
+                <label>
+                    Lokasi Kejadian*
+                    <input type="text" name="location" required maxlength="255" />
+                </label>
+
+                <label>
+                    Jenis Laporan*
+                    <input type="text" name="report_type" required maxlength="100" placeholder="Contoh: Sampah, Air Kotor, Limbah" />
+                </label>
+
+                <label>
+                    Deskripsi
+                    <textarea name="description" rows="4" placeholder="Tuliskan detail masalah..."></textarea>
+                </label>
+
+                <label>
+                    URL Gambar
+                    <input type="url" name="image_url" maxlength="255" placeholder="https://contoh.com/gambar.jpg" />
+                </label>
+
+                <button type="submit">Kirim Laporan</button>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Daftar Laporan</h2>
+            {% if reports %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Pelapor</th>
+                                <th>Lokasi</th>
+                                <th>Jenis</th>
+                                <th>Deskripsi</th>
+                                <th>Gambar</th>
+                                <th>Status</th>
+                                <th>Dibuat</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in reports %}
+                                <tr>
+                                    <td>{{ report.id }}</td>
+                                    <td>{{ report.reporter_name }}</td>
+                                    <td>{{ report.location }}</td>
+                                    <td>{{ report.report_type }}</td>
+                                    <td>{{ report.description or '-' }}</td>
+                                    <td>
+                                        {% if report.image_url %}
+                                            <a href="{{ report.image_url }}" target="_blank" rel="noreferrer">Lihat</a>
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="status status-{{ report.status }}">{{ report.status }}</span>
+                                    </td>
+                                    <td>{{ report.created_at|format_datetime }}</td>
+                                    <td>
+                                        <form method="POST" action="{{ url_for('update_status', report_id=report.id) }}" class="status-form">
+                                            <select name="status">
+                                                {% for status in valid_statuses %}
+                                                    <option value="{{ status }}" {% if status == report.status %}selected{% endif %}>
+                                                        {{ status }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                            <button type="submit">Update</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>Belum ada laporan.</p>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>
